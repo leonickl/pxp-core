@@ -76,7 +76,7 @@ class RouteTree
             // then try with path arguments
             foreach ($this->children as $key => $child) {
                 if (str_starts_with($key, '{') && str_ends_with($key, '}')) {
-                    $this->param([substr($key, 1, -1) => $keys]);
+                    $this->param([substr($key, 1, -1) => rawurldecode($keys)]);
 
                     return $child;
                 }
