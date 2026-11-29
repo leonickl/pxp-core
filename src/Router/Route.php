@@ -140,7 +140,7 @@ class Route
         foreach (explode('/', trim($this->route, '/')) as $part) {
             if (str_starts_with($part, '{') && str_ends_with($part, '}')) {
                 $param = substr($part, 1, -1);
-                $value = $params[$param];
+                $value = rawurlencode($params[$param]);
                 $path .= "/$value";
             } else {
                 $path .= "/$part";
