@@ -8,7 +8,7 @@ final class Migrator
     private function init(DB $db): void
     {
         if (! in_array('migrations', $db->tables())) {
-            $db->sql('create table migrations (id integer primary key, migration string unique)');
+            $db->sql('create table migrations (id integer primary key, migration text unique)');
         }
     }
 
