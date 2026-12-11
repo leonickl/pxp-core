@@ -7,7 +7,7 @@ class RouteTree
     /**
      * @var array<string, string>
      */
-    private static array $params = [];
+    private array $params = [];
 
     /**
      * @param  array<string, RouteTree|null>  $children
@@ -61,8 +61,9 @@ class RouteTree
 
     /**
      * @param  string|list<string>  $keys
+     * @param  array<string, string>  $params
      */
-    private function match(string|array $keys): ?self
+    private function match(string|array $keys, array &$params): ?self
     {
         // match a url part
         if (is_string($keys)) {
@@ -76,7 +77,7 @@ class RouteTree
             // then try with path arguments
             foreach ($this->children as $key => $child) {
                 if (str_starts_with($key, '{') && str_ends_with($key, '}')) {
-                    $this->param([substr($key, 1, -1) => rawurldecode($keys)]);
+                    $params[substr($key, 1, -1)] = rawurldecode($keys);
 
                     return $child;
                 }
@@ -92,7 +93,7 @@ class RouteTree
         }
 
         // match first url part and then the rest
-        return $this->match(array_shift($keys))?->match($keys);
+        return $this->match(array_shift($keys), $params)?->match($keys, $params);
     }
 
     /**
@@ -105,7 +106,12 @@ class RouteTree
 
     public function find(string $route): ?self
     {
-        return $this->match(explode('/', trim($route, '/')));
+        $this->params = [];
+        $params = [];
+        $result = $this->match(explode('/', trim($route, '/')), $params);
+        $this->params = $params;
+
+        return $result;
     }
 
     /**
@@ -127,13 +133,13 @@ class RouteTree
     public function param(null|string|array $param = null)
     {
         if (is_array($param)) {
-            self::$params = [...self::$params, ...$param];
+            $this->params = [...$this->params, ...$param];
         }
 
         if (is_string($param)) {
-            return self::$params[$param];
+            return $this->params[$param] ?? null;
         }
 
-        return self::$params;
+        return $this->params;
     }
 }
