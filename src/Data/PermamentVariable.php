@@ -2,9 +2,16 @@
 
 namespace PXP\Data;
 
+use RuntimeException;
+
 class PermamentVariable
 {
-    public function __construct(private string $name) {}
+    public function __construct(private string $name)
+    {
+        if (! preg_match('/^[A-Za-z0-9_.-]+$/', $name)) {
+            throw new RuntimeException("Invalid permanent variable name '$name'");
+        }
+    }
 
     private function file(): string
     {
@@ -19,9 +26,15 @@ class PermamentVariable
 
         $contents = file_get_contents($this->file());
 
-        return $contents === false
+        if ($contents === false) {
+            return $default;
+        }
+
+        $value = unserialize($contents, ['allowed_classes' => false]);
+
+        return $value === false && $contents !== serialize(false)
             ? $default
-            : unserialize($contents);
+            : $value;
     }
 
     public function set(mixed $value): void

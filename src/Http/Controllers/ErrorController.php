@@ -11,7 +11,7 @@ class ErrorController extends Controller
         return view('error', [
             'title' => 'Not Found',
             'message' => "$route not found.",
-        ]);
+        ])->status(404);
     }
 
     public function methodNotSupported(string $route, string $method): Response
@@ -19,6 +19,6 @@ class ErrorController extends Controller
         return view('error', [
             'title' => 'Method not supported',
             'message' => "Method $method is not supported on $route.",
-        ]);
+        ])->status(405);
     }
 }

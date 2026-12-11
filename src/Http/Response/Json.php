@@ -15,7 +15,14 @@ class Json extends Response
 
     public function output(): string
     {
-        return json_encode($this->data, $this->flags)
-            ?: error(RuntimeException::class, 'JSON encoding failed');
+        $json = json_encode($this->data, $this->flags);
+
+        if ($json === false) {
+            error(RuntimeException::class, 'JSON encoding failed');
+        }
+
+        $this->header('Content-Type', 'application/json; charset=utf-8');
+
+        return $json;
     }
 }

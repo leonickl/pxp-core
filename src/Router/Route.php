@@ -16,11 +16,6 @@ class Route
     private static array $routes = [];
 
     /**
-     * @var list<class-string<Middleware>>
-     */
-    private static array $globalMiddlewares = [];
-
-    /**
      * @param  null|array{class-string<Controller>, string}  $action
      * @param  list<class-string<Middleware>>  $middlewares
      */
@@ -105,7 +100,7 @@ class Route
             $action->middlewares = [
                 ...$global->preMiddlewares(),
                 ...$route->middlewares,
-                ...$global->preMiddlewares(),
+                ...$global->postMiddlewares(),
             ];
 
             $routes[$route->route][$route->method] = $action;
@@ -140,7 +135,12 @@ class Route
         foreach (explode('/', trim($this->route, '/')) as $part) {
             if (str_starts_with($part, '{') && str_ends_with($part, '}')) {
                 $param = substr($part, 1, -1);
-                $value = rawurlencode($params[$param]);
+
+                if (! array_key_exists($param, $params)) {
+                    throw new \InvalidArgumentException("Missing route parameter '$param' for route '$this->route'");
+                }
+
+                $value = rawurlencode((string) $params[$param]);
                 $path .= "/$value";
             } else {
                 $path .= "/$part";

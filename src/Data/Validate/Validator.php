@@ -33,8 +33,6 @@ class Validator
      */
     private array $mutators = [];
 
-    private bool $throw = true;
-
     private ?array $errors = null;
 
     public function __construct(private mixed $var, private string $name) {}
@@ -237,20 +235,16 @@ class Validator
      */
     public function get(): array
     {
-        $this->throw = false;
-
         return $this->errors();
     }
 
-    public function __destruct()
+    public function assert(): static
     {
-        // TODO: throw all at once (StackException)
-
-        if ($this->throw) {
-            foreach ($this->errors() as $error) {
-                throw $error;
-            }
+        foreach ($this->errors() as $error) {
+            throw $error;
         }
+
+        return $this;
     }
 
     public function var(): mixed

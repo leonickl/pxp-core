@@ -20,20 +20,30 @@ class App
             $response = Router::route();
 
             if ($response instanceof Response) {
-                return $response->output();
+                return $response
+                    ->sendHeaders()
+                    ->output();
             }
 
             if (is_string($response)) {
                 return $response;
             }
 
-            return json_encode($response)
-                ?: error(RuntimeException::class, 'JSON encoding failed');
+            $json = json_encode($response);
+
+            if ($json === false) {
+                error(RuntimeException::class, 'JSON encoding failed');
+            }
+
+            return $json;
         } catch (DisplayException $e) {
             return view('error', [
                 'title' => $e->getTitle(),
                 'message' => $e->getMessage(),
-            ])->output();
+            ])
+                ->status(400)
+                ->sendHeaders()
+                ->output();
         } catch (Throwable $e) {
             $uid = uniqid();
 
@@ -44,8 +54,11 @@ class App
 
             return view('error', [
                 'title' => 'Error',
-                'error' => "An unknown error occured. Contact the admin. (Code $uid)",
-            ])->output();
+                'message' => "An unknown error occurred. Contact the admin. (Code $uid)",
+            ])
+                ->status(500)
+                ->sendHeaders()
+                ->output();
         }
     }
 

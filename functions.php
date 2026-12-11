@@ -242,8 +242,10 @@ function uuidv7(): string
 
 function plug_plate(string $view_file, mixed ...$params): string
 {
-    if (! array_all($params, fn ($v, $k) => is_string($k))) {
-        throw new RuntimeException("Invalid parameter name '$k'");
+    foreach (array_keys($params) as $key) {
+        if (! is_string($key)) {
+            throw new RuntimeException("Invalid parameter name '$key'");
+        }
     }
 
     return view($view_file, $params, layout: null)->output();

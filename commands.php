@@ -5,7 +5,13 @@ use PXP\Data\DB;
 use PXP\Data\Migrations\Migrator;
 
 Command::new('server', function () {
-    shell_exec('/usr/bin/env php -S localhost:'.config('port', 8085).' '.path('index.php'));
+    $port = (int) config('port', 8085);
+
+    if ($port < 1 || $port > 65535) {
+        exit("Invalid port '$port'\n");
+    }
+
+    shell_exec('/usr/bin/env php -S localhost:'.$port.' '.escapeshellarg(path('index.php')));
 });
 
 Command::new('migrate', function () {
@@ -132,22 +138,21 @@ Command::new('delete', function (?string $table = null, int|string|null $id = nu
     echo "trashed $id of $table\n";
 });
 
-Command::new('cache', function (?string $command) {
-    if ($command === 'clear') {
-        rmdir(path('cache'));
-        exit("cleared cache\n");
-    }
-
-    exit("enter command, e.g. clear\n");
-});
-
 Command::new('make:model', function (?string $model, ?string $table) {
     if ($model === null) {
         exit("Please enter a model name\n");
     }
 
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $model)) {
+        exit("Invalid model name '$model'\n");
+    }
+
     if ($table === null) {
         exit("Please enter the table name\n");
+    }
+
+    if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $table)) {
+        exit("Invalid table name '$table'\n");
     }
 
     $file = <<<PHP
@@ -179,6 +184,10 @@ Command::new('make:model', function (?string $model, ?string $table) {
 Command::new('make:migration', function (?string $name = null) {
     if ($name === null) {
         exit("Please enter a migration name\n");
+    }
+
+    if (! preg_match('/^[A-Za-z0-9_]+$/', $name)) {
+        exit("Invalid migration name '$name'\n");
     }
 
     $stamp = date('Ymd-His');
@@ -215,6 +224,10 @@ Command::new('make:controller', function (?string $controller) {
         exit("Please enter a controller name\n");
     }
 
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller)) {
+        exit("Invalid controller name '$controller'\n");
+    }
+
     $file = <<<PHP
         <?php
 
@@ -249,6 +262,10 @@ Command::new('make:view', function (?string $view) {
         exit("Please enter a view name\n");
     }
 
+    if (! preg_match('/^[A-Za-z0-9][A-Za-z0-9_\/-]*$/', $view) || str_contains($view, '..')) {
+        exit("Invalid view name '$view'\n");
+    }
+
     if (! file_exists(path('views'))) {
         mkdir(path('views'), recursive: true);
     }
@@ -265,6 +282,10 @@ Command::new('make:view', function (?string $view) {
 Command::new('make:middleware', function (?string $middleware) {
     if ($middleware === null) {
         exit("Please enter a middleware name\n");
+    }
+
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $middleware)) {
+        exit("Invalid middleware name '$middleware'\n");
     }
 
     $file = <<<PHP
@@ -309,7 +330,24 @@ Command::new('maintenance:off', function () {
 });
 
 Command::new('cache:clear', function () {
-    shell_exec('rm -r cache');
+    $cachePath = path('cache');
+
+    if (file_exists($cachePath)) {
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($cachePath, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($items as $item) {
+            if ($item->isDir()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+    }
+
+    echo "cleared cache\n";
 });
 
 Command::new('update', function () {
