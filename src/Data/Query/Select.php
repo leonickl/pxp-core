@@ -229,8 +229,7 @@ readonly class Select
     }
 
     /**
-     * @param  array<string|int, mixed>  $data
-     * @return Vector<array<string, mixed>>
+     * @return Vector<object>
      */
     public function execute(): Vector
     {
