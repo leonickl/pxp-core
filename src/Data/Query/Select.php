@@ -136,7 +136,9 @@ readonly class Select
 
     private function buildColumns(): string
     {
-        return implode(', ', $this->columns);
+        $columns = array_map(fn (string $column) => self::assertIdentifier($column), $this->columns);
+
+        return implode(', ', $columns);
     }
 
     private function buildJoins(): object
