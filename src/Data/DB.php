@@ -127,7 +127,7 @@ class DB
 
         $columns = o(...$record)
             ->keys()
-            ->map(fn ($x) => "`$x`")
+            ->map(fn ($x) => '`'.str_replace('`', '``', (string) $x).'`')
             ->join(', ');
 
         $placeholders = o(...$record)
@@ -164,7 +164,7 @@ class DB
 
         $columns = o(...$records[0])
             ->keys()
-            ->map(fn ($x) => "`$x`")
+            ->map(fn ($x) => '`'.str_replace('`', '``', (string) $x).'`')
             ->join(', ');
 
         $placeholderGroups = [];
@@ -198,26 +198,26 @@ class DB
     {
         $record['modified_at'] = date('Y-m-d H:i:s');
 
-        $update = '';
-
-        foreach ($record as $key => $value) {
-            $update .= "$key = ?";
-
-            if (array_key_last($record) !== $key) {
-                $update .= ', ';
-            }
+        if (! array_key_exists('id', $record)) {
+            error(Exception::class, 'Cannot update record without id');
         }
 
         $id = $record['id'];
+        unset($record['id']);
 
-        $sql = "update `$table` set $update where id = $id;";
+        $set = [];
+        $values = [];
 
-        $values = o(...$record)
-            ->values()
-            ->toArray();
+        foreach ($record as $key => $value) {
+            $set[] = '`'.str_replace('`', '``', (string) $key).'` = ?';
+            $values[] = $value;
+        }
 
-        $status = $this->pdo->prepare($sql)->execute($values)
-            ?: error(Exception::class, 'creating record failed');
+        $sql = "update `$table` set ".implode(', ', $set).' where `id` = ?;';
+        $values[] = $id;
+
+        $this->pdo->prepare($sql)->execute($values)
+            ?: error(Exception::class, 'updating record failed');
 
         return $this->find($table, 'id', $id)
             ?: error(Exception::class, 'Record not found after update');
