@@ -25,13 +25,15 @@ abstract class Response
         return $this;
     }
 
-    public function sendHeaders(): void
+    public function sendHeaders(): static
     {
         http_response_code($this->status);
 
         foreach ($this->headers as $name => $value) {
             header($name.': '.$value);
         }
+
+        return $this;
     }
 
     abstract public function output(): string;

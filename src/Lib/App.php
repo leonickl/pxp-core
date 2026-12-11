@@ -20,9 +20,9 @@ class App
             $response = Router::route();
 
             if ($response instanceof Response) {
-                $response->sendHeaders();
-
-                return $response->output();
+                return $response
+                    ->sendHeaders()
+                    ->output();
             }
 
             if (is_string($response)) {
@@ -37,14 +37,13 @@ class App
 
             return $json;
         } catch (DisplayException $e) {
-            $response = view('error', [
+            return view('error', [
                 'title' => $e->getTitle(),
                 'message' => $e->getMessage(),
-            ])->status(400);
-
-            $response->sendHeaders();
-
-            return $response->output();
+            ])
+                ->status(400)
+                ->sendHeaders()
+                ->output();
         } catch (Throwable $e) {
             $uid = uniqid();
 
@@ -53,14 +52,13 @@ class App
             Log::log('Error '.$uid.' ('.$e::class.'): '
                 .$e->getMessage().' in '.$e->getFile().' on line '.$e->getLine().":\n".$trace);
 
-            $response = view('error', [
+            return view('error', [
                 'title' => 'Error',
                 'message' => "An unknown error occurred. Contact the admin. (Code $uid)",
-            ])->status(500);
-
-            $response->sendHeaders();
-
-            return $response->output();
+            ])
+                ->status(500)
+                ->sendHeaders()
+                ->output();
         }
     }
 
