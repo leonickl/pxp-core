@@ -32,7 +32,11 @@ final class Migrator
             ->execute()
             ->pluck('migration');
 
-        foreach (scandir($path) as $file) {
+        $files = scandir($path) ?: [];
+
+        sort($files, SORT_STRING);
+
+        foreach ($files as $file) {
             if (! str_ends_with($file, '.php')) {
                 continue;
             }
