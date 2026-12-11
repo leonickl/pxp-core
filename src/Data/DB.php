@@ -3,6 +3,7 @@
 namespace PXP\Data;
 
 use Exception;
+use InvalidArgumentException;
 use PDO;
 use PDOException;
 use PXP\Ds\Vector;
@@ -16,6 +17,30 @@ class DB
     private static array $instances = [];
 
     private function __construct(private PDO $pdo) {}
+
+    private static function assertIdentifier(string $name): string
+    {
+        if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
+            throw new \InvalidArgumentException("Invalid SQL identifier '$name'");
+        }
+
+        return $name;
+    }
+
+    /**
+     * @param list<string> $columns
+     */
+    private static function assertIdentifiers(array $columns): void
+    {
+        foreach ($columns as $column) {
+            self::assertIdentifier($column);
+        }
+    }
+
+    private static function quoteIdentifier(string $name): string
+    {
+        return '`'.str_replace('`', '``', self::assertIdentifier($name)).'`';
+    }
 
     public static function init(?string $path = null): DB
     {
@@ -69,19 +94,33 @@ class DB
             'deleted_at' => 'datetime',
         ];
 
-        $db_columns = '';
+        $table = self::quoteIdentifier($table);
+        $db_columns = [];
 
         foreach ($columns as $name => $type) {
-            $db_columns .= "$name $type";
+            $column = self::quoteIdentifier((string) $name);
 
-            if (array_key_last($columns) !== $name) {
-                $db_columns .= ', ';
+            if (! preg_match('/^[A-Za-z ]+$/', $type)) {
+                throw new \InvalidArgumentException("Invalid SQL column type '$type'");
             }
+
+            $db_columns[] = "$column $type";
         }
 
-        $sql = "create table if not exists $table ($db_columns);";
+        $sql = "create table $table (".implode(', ', $db_columns).") strict;";
 
         $this->pdo->exec($sql);
+    }
+
+    public function index(string $table, array $columns, bool $unique = false): void
+    {
+        $type = $unique ? 'unique index' : 'index';
+
+        $name = self::quoteIdentifier(($unique ? 'unique_' : '').implode('_', [$table, ...$columns]));
+        $quotedColumns = implode(', ', array_map(fn (string $column) => self::quoteIdentifier($column), $columns));
+        $table = self::quoteIdentifier($table);
+
+        $this->pdo->exec("create $type $name on $table($quotedColumns)");
     }
 
     /**
@@ -89,7 +128,10 @@ class DB
      */
     public function all(string $table, array $columns = ['*']): array
     {
-        $columns_string = implode(', ', $columns);
+        $columns_string = $columns === ['*']
+            ? '*'
+            : implode(', ', array_map(fn (string $column) => self::quoteIdentifier($column), $columns));
+        $table = self::quoteIdentifier($table);
 
         $stmt = $this->pdo->prepare("select $columns_string from $table where deleted_at is null;");
         $stmt->execute();
@@ -99,6 +141,7 @@ class DB
 
     public function count(string $table): int
     {
+        $table = self::quoteIdentifier($table);
         $stmt = $this->pdo->prepare("select count(*) as total from $table where deleted_at is null;");
         $stmt->execute();
 
@@ -110,6 +153,7 @@ class DB
      */
     public function trashedOnly(string $table): array
     {
+        $table = self::quoteIdentifier($table);
         $stmt = $this->pdo->prepare("select * from $table where deleted_at is not null;");
         $stmt->execute();
 
@@ -121,6 +165,8 @@ class DB
      */
     public function find(string $table, string $column, mixed $value): ?array
     {
+        $table = self::quoteIdentifier($table);
+        $column = self::quoteIdentifier($column);
         $stmt = $this->pdo->prepare("select * from $table where $column = ? and deleted_at is null;");
         $stmt->execute([$value]);
 
@@ -132,6 +178,8 @@ class DB
      */
     public function findAll(string $table, string $column, mixed $value): array
     {
+        $table = self::quoteIdentifier($table);
+        $column = self::quoteIdentifier($column);
         $stmt = $this->pdo->prepare("select * from $table where $column = ? and deleted_at is null;");
         $stmt->execute([$value]);
 
@@ -157,7 +205,8 @@ class DB
             ->map(fn (int|string $key) => ":$key")
             ->join(', ');
 
-        $sql = "insert into `$table` ($columns) values ($placeholders);";
+        $table = self::quoteIdentifier($table);
+        $sql = "insert into $table ($columns) values ($placeholders);";
 
         $this->pdo->prepare($sql)->execute($record)
             ?: error(Exception::class, 'creating record failed');
@@ -206,7 +255,8 @@ class DB
         }
 
         $prefix = $ignoreDuplicates ? 'insert or ignore' : 'insert';
-        $sql = $prefix." into `$table` ($columns) values ".implode(', ', $placeholderGroups);
+        $table = self::quoteIdentifier($table);
+        $sql = $prefix." into $table ($columns) values ".implode(', ', $placeholderGroups);
 
         $this->pdo->prepare($sql)->execute($params)
             ?: error(Exception::class, 'creating record failed');
@@ -235,7 +285,8 @@ class DB
             $values[] = $value;
         }
 
-        $sql = "update `$table` set ".implode(', ', $set).' where `id` = ?;';
+        $table = self::quoteIdentifier($table);
+        $sql = "update $table set ".implode(', ', $set).' where `id` = ?;';
         $values[] = $id;
 
         $this->pdo->prepare($sql)->execute($values)
@@ -250,8 +301,9 @@ class DB
      */
     public function columnInfos(string $table): Vector
     {
-        $stmt = $this->pdo->query("pragma table_info(`$table`)")
-            ?: error(Exception::class, "Failed to get column info for table: $table");
+        $tableName = self::assertIdentifier($table);
+        $stmt = $this->pdo->query("pragma table_info('$tableName')")
+            ?: error(Exception::class, "Failed to get column info for table: $tableName");
 
         return v(...$stmt->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -271,21 +323,31 @@ class DB
     {
         $existing = $this->columnNames($table);
 
+        $tableQuoted = self::quoteIdentifier($table);
+
         foreach ($columns as $name => $type) {
             if (! $existing->includes($name)) {
-                $this->pdo->exec("alter table `$table` add `$name` $type;");
+                $column = self::quoteIdentifier((string) $name);
+
+                if (! preg_match('/^[A-Za-z ]+$/', $type)) {
+                    throw new \InvalidArgumentException("Invalid SQL column type '$type'");
+                }
+
+                $this->pdo->exec("alter table $tableQuoted add $column $type;");
             }
         }
     }
 
     public function delete(string $table, int $id): void
     {
+        $table = self::quoteIdentifier($table);
         $this->pdo->prepare("update $table set deleted_at = ? where id = ?;")
             ->execute([date('Y-m-d H:i:s'), $id]);
     }
 
     public function restore(string $table, int $id): void
     {
+        $table = self::quoteIdentifier($table);
         $this->pdo->prepare("update $table set deleted_at = NULL where id = ?;")
             ->execute([$id]);
     }
