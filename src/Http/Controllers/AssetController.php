@@ -21,13 +21,14 @@ class AssetController
             throw new Exception("Invalid CSS path '$file'");
         }
 
-        header('Content-Type: text/css');
+        $path = $this->find($file, 'css');
+        $content = file_get_contents($path);
 
-        $content = file_get_contents($this->find($file, 'css'));
-
-        if (! $content) {
+        if ($content === false) {
             throw new Exception("Error reading CSS file '$file'");
         }
+
+        header('Content-Type: text/css');
 
         return $content;
     }
@@ -42,13 +43,14 @@ class AssetController
             throw new Exception("Invalid JS path '$file'");
         }
 
-        header('Content-Type: text/javascript');
+        $path = $this->find($file, 'js');
+        $content = file_get_contents($path);
 
-        $content = file_get_contents($this->find($file, 'js'));
-
-        if (! $content) {
+        if ($content === false) {
             throw new Exception("Error reading JS file '$file'");
         }
+
+        header('Content-Type: text/javascript');
 
         return $content;
     }
