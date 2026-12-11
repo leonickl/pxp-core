@@ -44,7 +44,7 @@ class App
 
             return view('error', [
                 'title' => 'Error',
-                'error' => "An unknown error occured. Contact the admin. (Code $uid)",
+                'message' => "An unknown error occured. Contact the admin. (Code $uid)",
             ])->output();
         }
     }
