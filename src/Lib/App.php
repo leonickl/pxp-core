@@ -27,8 +27,13 @@ class App
                 return $response;
             }
 
-            return json_encode($response)
-                ?: error(RuntimeException::class, 'JSON encoding failed');
+            $json = json_encode($response);
+
+            if ($json === false) {
+                error(RuntimeException::class, 'JSON encoding failed');
+            }
+
+            return $json;
         } catch (DisplayException $e) {
             return view('error', [
                 'title' => $e->getTitle(),
