@@ -10,14 +10,23 @@ use PXP\Lib\Log;
 
 class DB
 {
+    /**
+     * @var array<string, DB>
+     */
+    private static array $instances = [];
+
     private function __construct(private PDO $pdo) {}
 
     public static function init(?string $path = null): DB
     {
         $path ??= path('database/db.sqlite');
 
+        if (isset(self::$instances[$path])) {
+            return self::$instances[$path];
+        }
+
         try {
-            return new DB(pdo: new PDO('sqlite:'.$path, options: [
+            self::$instances[$path] = new DB(pdo: new PDO('sqlite:'.$path, options: [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
@@ -27,6 +36,19 @@ class DB
 
             throw $e;
         }
+
+        return self::$instances[$path];
+    }
+
+    public static function reset(?string $path = null): void
+    {
+        if ($path === null) {
+            self::$instances = [];
+
+            return;
+        }
+
+        unset(self::$instances[$path]);
     }
 
     public function pdo(): PDO
