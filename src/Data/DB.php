@@ -282,7 +282,7 @@ class DB
 
     /**
      * @param  array<string|int, mixed>  $data
-     * @return Vector<array<string, mixed>>
+     * @return Vector<object>
      */
     public function select(string $sql, array $data = []): Vector
     {

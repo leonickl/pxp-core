@@ -394,8 +394,8 @@ class Vector implements ArrayAccess, Countable, IteratorAggregate
         return self::make($action($this->items));
     }
 
-    public function pluck(string $key)
+    public function pluck(string $key): self
     {
-        return $this->map(fn ($record) => $record->$key);
+        return $this->map(fn ($record) => is_array($record) ? ($record[$key] ?? null) : $record->$key);
     }
 }
