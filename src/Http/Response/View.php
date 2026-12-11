@@ -74,8 +74,13 @@ class View extends Response implements Stringable
 
         include $path;
 
-        return ob_get_clean()
-            ?: error(RuntimeException::class, 'Failed to capture view output');
+        $output = ob_get_clean();
+
+        if ($output === false) {
+            error(RuntimeException::class, 'Failed to capture view output');
+        }
+
+        return $output;
     }
 
     private function layout(?string $view): View
