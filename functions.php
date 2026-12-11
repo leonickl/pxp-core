@@ -1,19 +1,19 @@
 <?php
 
 use PXP\Data\PermamentVariable;
+use PXP\Data\Query\Select;
 use PXP\Data\Validate\Validator;
 use PXP\Ds\Obj;
 use PXP\Ds\Vector;
 use PXP\Http\Response\Redirect;
 use PXP\Http\Response\View;
 use PXP\Lib\Arrays;
+use PXP\Lib\Log;
 use PXP\Lib\Notification;
 use PXP\Lib\Resolver;
 use PXP\Lib\Unstatifier;
 use PXP\Router\Route;
 use PXP\Router\Router;
-use PXP\Lib\Log;
-use PXP\Data\Query\Select;
 
 function dump(mixed ...$data): void
 {
@@ -225,7 +225,7 @@ function uuidv7(): string
 {
     $ms = (int) (microtime(true) * 1000);
     $rand = random_bytes(10);
-    $bytes = substr(pack('J', $ms), 2, 6) . $rand;
+    $bytes = substr(pack('J', $ms), 2, 6).$rand;
     $bytes[6] = chr((ord($bytes[6]) & 0x0F) | 0x70);
     $bytes[8] = chr((ord($bytes[8]) & 0x3F) | 0x80);
     $hex = bin2hex($bytes);

@@ -50,4 +50,3 @@ foreach ($justify as $short => $long) {
 foreach (['start', 'center', 'end'] as $align) {
     echo ".items-$short { align-items: $align; }\n";
 }
-

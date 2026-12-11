@@ -2,11 +2,10 @@
 
 namespace PXP\Router;
 
-use PXP\Ds\Vector;
-
 class GlobalGroup
 {
     private array $preMiddlewares = [];
+
     private array $postMiddlewares = [];
 
     private static ?self $instance = null;
@@ -25,12 +24,14 @@ class GlobalGroup
     public function preMiddleware(string $middleware): self
     {
         $this->preMiddlewares[] = $middleware;
+
         return $this;
     }
 
     public function postMiddleware(string $middleware): self
     {
         $this->postMiddlewares[] = $middleware;
+
         return $this;
     }
 

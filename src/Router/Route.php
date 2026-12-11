@@ -11,7 +11,7 @@ class Route
     /**
      * store all defined routes
      *
-     * @var  list<Route>
+     * @var list<Route>
      */
     private static array $routes = [];
 

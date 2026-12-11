@@ -177,7 +177,7 @@ readonly class Select
 
                 continue;
             }
-             
+
             $filters[] = $keyword.$filter->column.' '.$filter->operator.$value;
 
             if ($filter->value !== null) {
