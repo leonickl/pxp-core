@@ -163,8 +163,16 @@ Command::new('make:model', function (?string $model, ?string $table) {
         exit("Please enter a model name\n");
     }
 
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $model)) {
+        exit("Invalid model name '$model'\n");
+    }
+
     if ($table === null) {
         exit("Please enter the table name\n");
+    }
+
+    if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $table)) {
+        exit("Invalid table name '$table'\n");
     }
 
     $file = <<<PHP
@@ -196,6 +204,10 @@ Command::new('make:model', function (?string $model, ?string $table) {
 Command::new('make:migration', function (?string $name = null) {
     if ($name === null) {
         exit("Please enter a migration name\n");
+    }
+
+    if (! preg_match('/^[A-Za-z0-9_]+$/', $name)) {
+        exit("Invalid migration name '$name'\n");
     }
 
     $stamp = date('Ymd-His');
@@ -232,6 +244,10 @@ Command::new('make:controller', function (?string $controller) {
         exit("Please enter a controller name\n");
     }
 
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller)) {
+        exit("Invalid controller name '$controller'\n");
+    }
+
     $file = <<<PHP
         <?php
 
@@ -266,6 +282,10 @@ Command::new('make:view', function (?string $view) {
         exit("Please enter a view name\n");
     }
 
+    if (! preg_match('/^[A-Za-z0-9][A-Za-z0-9_\/-]*$/', $view) || str_contains($view, '..')) {
+        exit("Invalid view name '$view'\n");
+    }
+
     if (! file_exists(path('views'))) {
         mkdir(path('views'), recursive: true);
     }
@@ -282,6 +302,10 @@ Command::new('make:view', function (?string $view) {
 Command::new('make:middleware', function (?string $middleware) {
     if ($middleware === null) {
         exit("Please enter a middleware name\n");
+    }
+
+    if (! preg_match('/^[A-Z][A-Za-z0-9]*$/', $middleware)) {
+        exit("Invalid middleware name '$middleware'\n");
     }
 
     $file = <<<PHP
