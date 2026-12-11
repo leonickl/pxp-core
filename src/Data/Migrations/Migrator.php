@@ -54,9 +54,9 @@ final class Migrator
             echo "$filename: \t";
 
             if ($done->includes($filename)) {
-                echo "done.";
+                echo 'done.';
             } else {
-                echo "migrating...";
+                echo 'migrating...';
                 $migration->up($db);
                 $db->sql('insert into migrations (migration) values (?)', [$filename]);
             }

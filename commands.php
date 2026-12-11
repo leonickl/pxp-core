@@ -2,7 +2,6 @@
 
 use PXP\Console\Command;
 use PXP\Data\DB;
-use PXP\Data\Migrations\Migration;
 use PXP\Data\Migrations\Migrator;
 
 Command::new('server', function () {
@@ -303,7 +302,7 @@ Command::new('make:middleware', function (?string $middleware) {
                 return true;
             }
         }
-        PHP;    
+        PHP;
 
     if (! file_exists(path('src/Middleware'))) {
         mkdir(path('src/Middleware'), recursive: true);

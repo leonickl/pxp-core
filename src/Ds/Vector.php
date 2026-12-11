@@ -378,9 +378,9 @@ class Vector implements ArrayAccess, Countable, IteratorAggregate
 
         $table .= "\n";
 
-        foreach($this as $row) {
+        foreach ($this as $row) {
             foreach ($columns as $column => $length) {
-                $table .= mb_str_pad(((array)$row)[$column] ?? '---', $length)." \t ";
+                $table .= mb_str_pad(((array) $row)[$column] ?? '---', $length)." \t ";
             }
 
             $table .= "\n";

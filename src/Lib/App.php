@@ -66,7 +66,7 @@ class App
     {
         $maintenanceToken = perma('maintenance');
 
-        if(! $maintenanceToken) {
+        if (! $maintenanceToken) {
             session(['maintenance' => false]);
 
             return;
