@@ -133,9 +133,25 @@ Command::new('delete', function (?string $table = null, int|string|null $id = nu
     echo "trashed $id of $table\n";
 });
 
-Command::new('cache', function (?string $command) {
+Command::new('cache', function (?string $command = null) {
     if ($command === 'clear') {
-        rmdir(path('cache'));
+        $cachePath = path('cache');
+
+        if (file_exists($cachePath)) {
+            $items = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($cachePath, FilesystemIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::CHILD_FIRST,
+            );
+
+            foreach ($items as $item) {
+                if ($item->isDir()) {
+                    rmdir($item->getPathname());
+                } else {
+                    unlink($item->getPathname());
+                }
+            }
+        }
+
         exit("cleared cache\n");
     }
 
@@ -310,7 +326,24 @@ Command::new('maintenance:off', function () {
 });
 
 Command::new('cache:clear', function () {
-    shell_exec('rm -r cache');
+    $cachePath = path('cache');
+
+    if (file_exists($cachePath)) {
+        $items = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($cachePath, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($items as $item) {
+            if ($item->isDir()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+    }
+
+    echo "cleared cache\n";
 });
 
 Command::new('update', function () {
