@@ -105,7 +105,7 @@ class Route
             $action->middlewares = [
                 ...$global->preMiddlewares(),
                 ...$route->middlewares,
-                ...$global->preMiddlewares(),
+                ...$global->postMiddlewares(),
             ];
 
             $routes[$route->route][$route->method] = $action;
