@@ -21,6 +21,8 @@ class Json extends Response
             error(RuntimeException::class, 'JSON encoding failed');
         }
 
+        $this->header('Content-Type', 'application/json; charset=utf-8');
+
         return $json;
     }
 }

@@ -45,7 +45,8 @@ class Redirect extends Response
             throw new Exception("Invalid redirect path '$this->path'");
         }
 
-        header("Location: $this->path");
+        $this->status(302);
+        $this->header('Location', $this->path);
 
         return '';
     }
