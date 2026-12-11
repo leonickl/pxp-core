@@ -6,7 +6,13 @@ use PXP\Data\Migrations\Migration;
 use PXP\Data\Migrations\Migrator;
 
 Command::new('server', function () {
-    shell_exec('/usr/bin/env php -S localhost:'.config('port', 8085).' '.path('index.php'));
+    $port = (int) config('port', 8085);
+
+    if ($port < 1 || $port > 65535) {
+        exit("Invalid port '$port'\n");
+    }
+
+    shell_exec('/usr/bin/env php -S localhost:'.$port.' '.escapeshellarg(path('index.php')));
 });
 
 Command::new('migrate', function () {
