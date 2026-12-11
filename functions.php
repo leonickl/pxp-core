@@ -54,7 +54,7 @@ function o(mixed ...$items): Obj
     return Obj::make((object) $items);
 }
 
-function obj(mixed ...$items): \stdClass
+function obj(mixed ...$items): stdClass
 {
     return (object) $items;
 }
@@ -180,7 +180,7 @@ function named_params(array $params): array
 
     foreach ($params as $key => $value) {
         if (! is_string($key)) {
-            throw new \InvalidArgumentException('Parameter name must be string');
+            throw new InvalidArgumentException('Parameter name must be string');
         }
 
         $validated[$key] = $value;

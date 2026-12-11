@@ -27,7 +27,6 @@ class DB
         return $name;
     }
 
-
     private static function quoteIdentifier(string $name): string
     {
         return '`'.str_replace('`', '``', self::assertIdentifier($name)).'`';

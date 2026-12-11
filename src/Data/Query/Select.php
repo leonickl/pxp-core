@@ -182,7 +182,7 @@ readonly class Select
 
             if ($filter->operator === 'in') {
                 if (! is_array($filter->value)) {
-                    throw new \InvalidArgumentException('IN operator expects an array value');
+                    throw new InvalidArgumentException('IN operator expects an array value');
                 }
 
                 $placeholders = implode(', ', array_fill(0, count($filter->value), '?'));
@@ -301,7 +301,7 @@ readonly class Select
         $from = $this->from;
 
         if (! is_subclass_of($from, Model::class)) {
-            throw new InvalidArgumentException("from must be a Model class");
+            throw new InvalidArgumentException('from must be a Model class');
         }
 
         return $from::map($this->execute());
