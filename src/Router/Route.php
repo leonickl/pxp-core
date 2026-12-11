@@ -135,7 +135,12 @@ class Route
         foreach (explode('/', trim($this->route, '/')) as $part) {
             if (str_starts_with($part, '{') && str_ends_with($part, '}')) {
                 $param = substr($part, 1, -1);
-                $value = rawurlencode($params[$param]);
+
+                if (! array_key_exists($param, $params)) {
+                    throw new \InvalidArgumentException("Missing route parameter '$param' for route '$this->route'");
+                }
+
+                $value = rawurlencode((string) $params[$param]);
                 $path .= "/$value";
             } else {
                 $path .= "/$part";
