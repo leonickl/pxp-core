@@ -26,9 +26,15 @@ class PermamentVariable
 
         $contents = file_get_contents($this->file());
 
-        return $contents === false
+        if ($contents === false) {
+            return $default;
+        }
+
+        $value = unserialize($contents, ['allowed_classes' => false]);
+
+        return $value === false && $contents !== serialize(false)
             ? $default
-            : unserialize($contents);
+            : $value;
     }
 
     public function set(mixed $value): void
