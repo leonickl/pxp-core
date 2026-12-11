@@ -20,7 +20,8 @@
         "php": "^8.4",
         "leonickl/plate": "^2.0",
         "ext-pdo": "*",
-        "ext-sqlite3": "*"
+        "ext-pdo_sqlite": "*",
+        "ext-mbstring": "*"
     },
     "require-dev": {
         "laravel/pint": "^1.24",
