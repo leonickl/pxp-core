@@ -41,11 +41,11 @@ class Redirect extends Response
             session($this->data);
         }
 
-        if (! preg_match('/^[a-zA-Z0-9\/-]+$/', $this->path)) {
+        if (! preg_match('#^/[a-zA-Z0-9/_\-.~%?=&#+]*$#', $this->path) || str_starts_with($this->path, '//')) {
             throw new Exception("Invalid redirect path '$this->path'");
         }
 
-        header("location: $this->path");
+        header("Location: $this->path");
 
         return '';
     }
