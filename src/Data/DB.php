@@ -21,14 +21,14 @@ class DB
     private static function assertIdentifier(string $name): string
     {
         if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
-            throw new \InvalidArgumentException("Invalid SQL identifier '$name'");
+            throw new InvalidArgumentException("Invalid SQL identifier '$name'");
         }
 
         return $name;
     }
 
     /**
-     * @param list<string> $columns
+     * @param  list<string>  $columns
      */
     private static function assertIdentifiers(array $columns): void
     {
@@ -101,13 +101,13 @@ class DB
             $column = self::quoteIdentifier((string) $name);
 
             if (! preg_match('/^[A-Za-z ]+$/', $type)) {
-                throw new \InvalidArgumentException("Invalid SQL column type '$type'");
+                throw new InvalidArgumentException("Invalid SQL column type '$type'");
             }
 
             $db_columns[] = "$column $type";
         }
 
-        $sql = "create table $table (".implode(', ', $db_columns).") strict;";
+        $sql = "create table $table (".implode(', ', $db_columns).') strict;';
 
         $this->pdo->exec($sql);
     }
@@ -330,7 +330,7 @@ class DB
                 $column = self::quoteIdentifier((string) $name);
 
                 if (! preg_match('/^[A-Za-z ]+$/', $type)) {
-                    throw new \InvalidArgumentException("Invalid SQL column type '$type'");
+                    throw new InvalidArgumentException("Invalid SQL column type '$type'");
                 }
 
                 $this->pdo->exec("alter table $tableQuoted add $column $type;");
