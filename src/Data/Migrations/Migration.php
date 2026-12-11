@@ -7,10 +7,13 @@ use PXP\Data\DB;
 
 final class Migration
 {
+    /**
+     * @param  Closure(DB): void  $up
+     */
     public function __construct(private Closure $up) {}
 
-    public function up(DB $db)
+    public function up(DB $db): void
     {
-        ($this->up)(db: $db);
+        ($this->up)($db);
     }
 }

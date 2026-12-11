@@ -21,6 +21,7 @@ class Redirect extends Response
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $params
      */
     public static function route(string $route, array $data = [], array $params = []): Redirect
     {

@@ -23,7 +23,7 @@ class Vector implements ArrayAccess, Countable, IteratorAggregate
     private function __construct(private array $items) {}
 
     /**
-     * @param  list<T>  $items
+     * @param  array<mixed, T>  $items
      * @return Vector<T>
      */
     public static function make(array $items = []): self
@@ -334,6 +334,9 @@ class Vector implements ArrayAccess, Countable, IteratorAggregate
         return $key >= 0 && $key < $this->count();
     }
 
+    /**
+     * @return Vector<T>
+     */
     public function unique(): self
     {
         return self::make(array_unique($this->items));
@@ -389,11 +392,18 @@ class Vector implements ArrayAccess, Countable, IteratorAggregate
         return $table;
     }
 
+    /**
+     * @param  callable(list<T>): array<mixed, T>  $action
+     * @return Vector<T>
+     */
     public function do(callable $action): self
     {
         return self::make($action($this->items));
     }
 
+    /**
+     * @return Vector<mixed>
+     */
     public function pluck(string $key): self
     {
         return $this->map(fn ($record) => is_array($record) ? ($record[$key] ?? null) : $record->$key);

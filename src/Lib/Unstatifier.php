@@ -14,6 +14,9 @@ class Unstatifier
      */
     public function __construct(private string $class) {}
 
+    /**
+     * @param  array<mixed>  $args
+     */
     public function __call(string $func, array $args): mixed
     {
         return ($this->class)::$func(...$args);

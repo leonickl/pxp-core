@@ -44,6 +44,7 @@ final class Resolver
      * @template T of object
      *
      * @param  class-string<T>  $abstract
+     * @param  array<mixed>  $args
      * @return T
      */
     public function make(string $abstract, array $args): mixed
