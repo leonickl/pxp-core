@@ -2,10 +2,10 @@
 
 namespace PXP\Data\Query;
 
+use IllegalArgumentException;
 use PXP\Data\DB;
 use PXP\Data\Model;
 use PXP\Ds\Vector;
-use IllegalArgumentException;
 
 readonly class Select
 {
@@ -52,7 +52,7 @@ readonly class Select
 
         return $this->with(joins: [
             ...$this->joins,
-            o(type: $type, table: $table, on: $on, params: $params ),
+            o(type: $type, table: $table, on: $on, params: $params),
         ]);
     }
 
@@ -140,7 +140,7 @@ readonly class Select
 
                 continue;
             }
-             
+
             $filters[] = $keyword.$filter->column.' '.$filter->operator.$value;
 
             if ($filter->value !== null) {

@@ -11,12 +11,12 @@ class Route
     /**
      * store all defined routes
      *
-     * @var  list<Route>
+     * @var list<Route>
      */
     private static array $routes = [];
 
     /**
-     * @var  list<class-string<Middleware>>
+     * @var list<class-string<Middleware>>
      */
     private static array $globalMiddlewares = [];
 
