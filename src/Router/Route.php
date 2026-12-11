@@ -16,11 +16,6 @@ class Route
     private static array $routes = [];
 
     /**
-     * @var  list<class-string<Middleware>>
-     */
-    private static array $globalMiddlewares = [];
-
-    /**
      * @param  null|array{class-string<Controller>, string}  $action
      * @param  list<class-string<Middleware>>  $middlewares
      */
