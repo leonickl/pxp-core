@@ -2,10 +2,10 @@
 
 namespace PXP\Data\Query;
 
+use InvalidArgumentException;
 use PXP\Data\DB;
 use PXP\Data\Model;
 use PXP\Ds\Vector;
-use IllegalArgumentException;
 
 readonly class Select
 {
@@ -47,7 +47,7 @@ readonly class Select
     public function join(string $type, string $table, string $on, array $params = []): self
     {
         if (! in_array($type, ['inner', 'left', 'cross'])) {
-            throw new IllegalArgumentException("Unexpected join type '$type'.");
+            throw new InvalidArgumentException("Unexpected join type '$type'.");
         }
 
         return $this->with(joins: [

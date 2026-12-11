@@ -1,7 +1,9 @@
 <?php
 
 namespace PXP\Data\Migrations;
+
 use PXP\Data\DB;
+use RuntimeException;
 
 final class Migrator
 {
