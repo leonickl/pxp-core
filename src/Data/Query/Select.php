@@ -20,6 +20,26 @@ readonly class Select
         private bool $deleted = false,
     ) {}
 
+    private static function assertIdentifier(string $name): string
+    {
+        if (! preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/', $name) && $name !== '*') {
+            throw new InvalidArgumentException("Invalid SQL identifier '$name'");
+        }
+
+        return $name;
+    }
+
+    private static function assertOperator(string $operator): string
+    {
+        $operator = strtolower(trim($operator));
+
+        if (! in_array($operator, ['=', '!=', '<>', '<', '>', '<=', '>=', 'like', 'not like', 'in', 'is null', 'is not null'], true)) {
+            throw new InvalidArgumentException("Invalid SQL operator '$operator'");
+        }
+
+        return $operator;
+    }
+
     private function params(): array
     {
         $params = [];
@@ -41,6 +61,10 @@ readonly class Select
      */
     public function from(string $from = ''): self
     {
+        if ($from !== '' && ! class_exists($from)) {
+            self::assertIdentifier($from);
+        }
+
         return $this->with(from: $from);
     }
 
@@ -50,14 +74,19 @@ readonly class Select
             throw new InvalidArgumentException("Unexpected join type '$type'.");
         }
 
+        self::assertIdentifier($table);
+
         return $this->with(joins: [
             ...$this->joins,
-            o(type: $type, table: $table, on: $on, params: $params ),
+            o(type: $type, table: $table, on: $on, params: $params),
         ]);
     }
 
     public function where(string $column, string $operator, mixed $value, bool $or = false): self
     {
+        self::assertIdentifier($column);
+        $operator = self::assertOperator($operator);
+
         return $this->with(filters: [
             ...$this->filters,
             o(column: $column, operator: $operator, value: $value, or: $or),
@@ -86,11 +115,17 @@ readonly class Select
 
     public function order(string $column, bool $desc = false): self
     {
+        self::assertIdentifier($column);
+
         return $this->with(orders: [...$this->orders, o(by: $column, desc: $desc)]);
     }
 
     public function limit(int $limit, int $offset = 0): self
     {
+        if ($limit < 0 || $offset < 0) {
+            throw new InvalidArgumentException('Limit and offset must be non-negative');
+        }
+
         return $this->with(limit: $limit, offset: $offset);
     }
 
@@ -184,7 +219,7 @@ readonly class Select
     private function build(): object
     {
         $columns = $this->buildColumns();
-        $from = class_exists($this->from) ? ($this->from)::table() : $this->from;
+        $from = class_exists($this->from) ? ($this->from)::table() : self::assertIdentifier($this->from);
         $joins = $this->buildJoins();
 
         $where = $this->buildWhere();
