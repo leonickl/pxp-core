@@ -29,10 +29,13 @@ class Validator
     private array $guards = [];
 
     /**
-     * @var list<Closure>
+     * @var list<Closure(): mixed>
      */
     private array $mutators = [];
 
+    /**
+     * @var list<ValidationException>|null
+     */
     private ?array $errors = null;
 
     public function __construct(private mixed $var, private string $name) {}
@@ -52,13 +55,22 @@ class Validator
                 );
             }
 
-            if ($method === 'int' || $method === 'float') {
+            if ($method === 'int') {
                 $this->guards[] = new Guard(
                     fn () => $this->var === null || is_numeric($this->var),
                     fn () => "$this->name must be numeric",
                 );
 
-                $this->mutators[] = fn () => "{$this->type}val"($this->var);
+                $this->mutators[] = fn () => is_int($this->var) ? $this->var : (int) $this->var;
+            }
+
+            if ($method === 'float') {
+                $this->guards[] = new Guard(
+                    fn () => $this->var === null || is_numeric($this->var),
+                    fn () => "$this->name must be numeric",
+                );
+
+                $this->mutators[] = fn () => is_float($this->var) ? $this->var : (float) $this->var;
             }
 
             if ($this->type === 'array') {
@@ -69,24 +81,29 @@ class Validator
             }
 
             if ($method === 'enum') {
-                if (! isset($args[0])) {
-                    throw new Exception('pass an enum to the validator');
-                }
-
-                if (! enum_exists($args[0])) {
+                $enum = $args[0] ?? null;
+                if (! is_string($enum) || ! enum_exists($enum)) {
                     throw new Exception('pass a valid enum to the validator');
                 }
 
                 $this->guards[] = new Guard(
                     fn () => $this->var === null
-                        || $this->var instanceof $args[0]
-                        || $args[0]::tryFrom($this->var) !== null,
-                    fn () => "$this->name must be a valid case of ".$args[0],
+                        || $this->var instanceof $enum
+                        || (is_subclass_of($enum, \BackedEnum::class) && (is_int($this->var) || is_string($this->var)) && $enum::tryFrom($this->var) !== null),
+                    fn () => "$this->name must be a valid case of ".$enum,
                 );
 
-                $this->mutators[] = fn () => $this->var instanceof $args[0]
-                    ? $this->var
-                    : $args[0]::tryFrom($this->var);
+                $this->mutators[] = function () use ($enum) {
+                    if ($this->var instanceof $enum) {
+                        return $this->var;
+                    }
+
+                    if (is_subclass_of($enum, \BackedEnum::class) && (is_int($this->var) || is_string($this->var))) {
+                        return $enum::tryFrom($this->var);
+                    }
+
+                    return $this->var;
+                };
             }
 
             return $this;
@@ -221,6 +238,9 @@ class Validator
         return $errors;
     }
 
+    /**
+     * @return list<ValidationException>
+     */
     private function errors(): array
     {
         if (! isset($this->errors)) {

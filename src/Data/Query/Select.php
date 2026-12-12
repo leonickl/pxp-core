@@ -9,6 +9,12 @@ use PXP\Ds\Vector;
 
 readonly class Select
 {
+    /**
+     * @param  list<string>  $columns
+     * @param  list<\stdClass>  $joins
+     * @param  list<\stdClass>  $filters
+     * @param  list<\stdClass>  $orders
+     */
     public function __construct(
         private array $columns,
         private string $from = '',
@@ -40,11 +46,14 @@ readonly class Select
         return $operator;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function params(): array
     {
         $params = [];
 
-        foreach ($this as $key => $value) {
+        foreach (get_object_vars($this) as $key => $value) {
             $params[$key] = $value;
         }
 
@@ -57,7 +66,7 @@ readonly class Select
     }
 
     /**
-     * @param  class-string<Model>|string  $class
+     * @param  class-string<Model>|string  $from
      */
     public function from(string $from = ''): self
     {
@@ -68,6 +77,9 @@ readonly class Select
         return $this->with(from: $from);
     }
 
+    /**
+     * @param  list<mixed>  $params
+     */
     public function join(string $type, string $table, string $on, array $params = []): self
     {
         if (! in_array($type, ['inner', 'left', 'cross'])) {
@@ -78,7 +90,7 @@ readonly class Select
 
         return $this->with(joins: [
             ...$this->joins,
-            o(type: $type, table: $table, on: $on, params: $params),
+            obj(type: $type, table: $table, on: $on, params: $params),
         ]);
     }
 
@@ -89,7 +101,7 @@ readonly class Select
 
         return $this->with(filters: [
             ...$this->filters,
-            o(column: $column, operator: $operator, value: $value, or: $or),
+            obj(column: $column, operator: $operator, value: $value, or: $or),
         ]);
     }
 
@@ -98,6 +110,9 @@ readonly class Select
         return $this->where($column, '=', $value, $or);
     }
 
+    /**
+     * @param  list<mixed>  $values
+     */
     public function whereIn(string $column, array $values, bool $or = false): self
     {
         return $this->where($column, 'in', $values, $or);
@@ -117,7 +132,7 @@ readonly class Select
     {
         self::assertIdentifier($column);
 
-        return $this->with(orders: [...$this->orders, o(by: $column, desc: $desc)]);
+        return $this->with(orders: [...$this->orders, obj(by: $column, desc: $desc)]);
     }
 
     public function limit(int $limit, int $offset = 0): self
@@ -141,7 +156,7 @@ readonly class Select
         return implode(', ', $columns);
     }
 
-    private function buildJoins(): object
+    private function buildJoins(): \stdClass
     {
         $joins = [];
         $params = [];
@@ -151,13 +166,10 @@ readonly class Select
             $params = [...$params, ...$join->params];
         }
 
-        return o(
-            sql: implode(' ', $joins),
-            params: $params,
-        )->toObject();
+        return obj(sql: implode(' ', $joins), params: $params);
     }
 
-    private function buildWhere(): object
+    private function buildWhere(): \stdClass
     {
         $filters = [];
         $params = [];
@@ -169,11 +181,15 @@ readonly class Select
             $value = $filter->value === null ? '' : ' ?';
 
             if ($filter->operator === 'in') {
+                if (! is_array($filter->value)) {
+                    throw new InvalidArgumentException('IN operator expects an array value');
+                }
+
                 $placeholders = implode(', ', array_fill(0, count($filter->value), '?'));
 
                 $filters[] = $keyword.$filter->column.' in ('.$placeholders.')';
 
-                $params = [...$params, ...$filter->value];
+                $params = [...$params, ...array_values($filter->value)];
 
                 continue;
             }
@@ -185,10 +201,7 @@ readonly class Select
             }
         }
 
-        return o(
-            sql: implode(' ', $filters),
-            params: $params,
-        )->toObject();
+        return obj(sql: implode(' ', $filters), params: $params);
     }
 
     private function buildOrder(): string
@@ -218,7 +231,7 @@ readonly class Select
         return $sql;
     }
 
-    private function build(): object
+    private function build(): \stdClass
     {
         $columns = $this->buildColumns();
         $from = class_exists($this->from) ? ($this->from)::table() : self::assertIdentifier($this->from);
@@ -230,17 +243,22 @@ readonly class Select
 
         $sql = "select $columns from $from";
 
-        if (strlen($joins->sql) > 0) {
-            $sql = "$sql $joins->sql";
+        $joinSql = is_string($joins->sql ?? null) ? $joins->sql : '';
+        $whereSql = is_string($where->sql ?? null) ? $where->sql : '';
+        $joinParams = is_array($joins->params ?? null) ? array_values($joins->params) : [];
+        $whereParams = is_array($where->params ?? null) ? array_values($where->params) : [];
+
+        if (strlen($joinSql) > 0) {
+            $sql = "$sql $joinSql";
         }
 
         if ($this->deleted) {
-            if (strlen($where->sql) > 0) {
-                $sql = "$sql where $where->sql";
+            if (strlen($whereSql) > 0) {
+                $sql = "$sql where $whereSql";
             }
         } else {
-            if (strlen($where->sql) > 0) {
-                $sql = "$sql where deleted_at is null and ($where->sql)";
+            if (strlen($whereSql) > 0) {
+                $sql = "$sql where deleted_at is null and ($whereSql)";
             } else {
                 $sql = "$sql where deleted_at is null";
             }
@@ -254,8 +272,7 @@ readonly class Select
             $sql = "$sql $limit";
         }
 
-        return o(sql: $sql, params: [...$joins->params, ...$where->params])
-            ->toObject();
+        return obj(sql: $sql, params: [...$joinParams, ...$whereParams]);
     }
 
     public function dd(): never
@@ -276,8 +293,17 @@ readonly class Select
             ->select($built->sql, $built->params);
     }
 
+    /**
+     * @return Vector<mixed>
+     */
     public function get(): Vector
     {
-        return ($this->from)::map($this->execute());
+        $from = $this->from;
+
+        if (! is_subclass_of($from, Model::class)) {
+            throw new InvalidArgumentException('from must be a Model class');
+        }
+
+        return $from::map($this->execute());
     }
 }

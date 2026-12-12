@@ -54,7 +54,7 @@ function o(mixed ...$items): Obj
     return Obj::make((object) $items);
 }
 
-function obj(mixed ...$items): object
+function obj(mixed ...$items): stdClass
 {
     return (object) $items;
 }
@@ -80,6 +80,9 @@ function e(?string $string): string
     return htmlspecialchars($string ?? '');
 }
 
+/**
+ * @param  array<string, mixed>|null  $config
+ */
 function config(?string $key = null, mixed $default = null, ?string $module = null, ?array $config = null): mixed
 {
     $config ??= require path('config.php', module: $module);
@@ -167,9 +170,28 @@ function perma(string|array $name, mixed $default = null): mixed
     return new PermamentVariable($name)->get($default);
 }
 
+/**
+ * @param  array<int|string, mixed>  $params
+ * @return array<string, mixed>
+ */
+function named_params(array $params): array
+{
+    $validated = [];
+
+    foreach ($params as $key => $value) {
+        if (! is_string($key)) {
+            throw new InvalidArgumentException('Parameter name must be string');
+        }
+
+        $validated[$key] = $value;
+    }
+
+    return $validated;
+}
+
 function redirect(string $route, mixed ...$params): Redirect
 {
-    return Redirect::route($route, params: $params);
+    return Redirect::route($route, params: named_params($params));
 }
 
 /**
@@ -242,13 +264,7 @@ function uuidv7(): string
 
 function plug_plate(string $view_file, mixed ...$params): string
 {
-    foreach (array_keys($params) as $key) {
-        if (! is_string($key)) {
-            throw new RuntimeException("Invalid parameter name '$key'");
-        }
-    }
-
-    return view($view_file, $params, layout: null)->output();
+    return view($view_file, named_params($params), layout: null)->output();
 }
 
 /**
@@ -316,12 +332,12 @@ function unstatic(string $class): Unstatifier
     return new Unstatifier($class);
 }
 
-function info(string $message)
+function info(string $message): void
 {
     Log::log($message);
 }
 
 function select(string ...$columns): Select
 {
-    return new Select($columns);
+    return new Select(array_values($columns));
 }

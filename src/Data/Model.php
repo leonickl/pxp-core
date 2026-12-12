@@ -58,6 +58,7 @@ abstract class Model
     }
 
     /**
+     * @param  list<string>  $columns
      * @return Vector<static>
      */
     public static function all(array $columns = ['*']): Vector
@@ -68,6 +69,7 @@ abstract class Model
     }
 
     /**
+     * @param  iterable<array<string, mixed>|object>  $list
      * @return Vector<static>
      */
     public static function map(iterable $list): Vector
@@ -184,18 +186,18 @@ abstract class Model
 
     public static function insertMany(self ...$models): void
     {
-        DB::init()->insertMany(static::table(), array_map(fn ($model) => $model->record, $models));
+        DB::init()->insertMany(static::table(), array_values(array_map(fn (self $model) => $model->record, $models)));
     }
 
     public static function insertOrIgnoreMany(self ...$models): void
     {
-        DB::init()->insertMany(static::table(), array_map(fn ($model) => $model->record, $models), ignoreDuplicates: true);
+        DB::init()->insertMany(static::table(), array_values(array_map(fn (self $model) => $model->record, $models)), ignoreDuplicates: true);
     }
 
     public static function select(string ...$columns): Select
     {
         return new Select(
-            columns: count($columns) === 0 ? ['*'] : $columns,
+            columns: count($columns) === 0 ? ['*'] : array_values($columns),
         )->from(static::class);
     }
 

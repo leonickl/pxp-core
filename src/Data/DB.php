@@ -27,16 +27,6 @@ class DB
         return $name;
     }
 
-    /**
-     * @param  list<string>  $columns
-     */
-    private static function assertIdentifiers(array $columns): void
-    {
-        foreach ($columns as $column) {
-            self::assertIdentifier($column);
-        }
-    }
-
     private static function quoteIdentifier(string $name): string
     {
         return '`'.str_replace('`', '``', self::assertIdentifier($name)).'`';
@@ -112,6 +102,9 @@ class DB
         $this->pdo->exec($sql);
     }
 
+    /**
+     * @param  list<string>  $columns
+     */
     public function index(string $table, array $columns, bool $unique = false): void
     {
         $type = $unique ? 'unique index' : 'index';
@@ -124,6 +117,7 @@ class DB
     }
 
     /**
+     * @param  list<string>  $columns
      * @return list<array<string, mixed>>
      */
     public function all(string $table, array $columns = ['*']): array
